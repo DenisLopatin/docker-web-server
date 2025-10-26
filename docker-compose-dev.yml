@@ -1,0 +1,26 @@
+services:
+  nginx:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./tests/config/nginx/wordpress.conf:/etc/nginx/conf.d/wordpress.conf
+      # - ./tests/config/nginx/laravel-7-4.conf:/etc/nginx/conf.d/laravel-7-4.conf
+      # - ./tests/config/nginx/laravel-8-0.conf:/etc/nginx/conf.d/laravel-8-0.conf
+      # - ./tests/config/nginx/laravel-8-1.conf:/etc/nginx/conf.d/laravel-8-1.conf
+      # - ./tests/config/nginx/laravel-8-2.conf:/etc/nginx/conf.d/laravel-8-2.conf
+      # - ./tests/config/nginx/laravel-8-3.conf:/etc/nginx/conf.d/laravel-8-3.conf
+      # - ./tests/config/nginx/laravel-8-4.conf:/etc/nginx/conf.d/laravel-8-4.conf
+      - ./tests/config/nginx/next.conf:/etc/nginx/conf.d/next.conf
+
+      - ./tests/www/wordpress:/usr/share/nginx/html/wordpress
+      # - ./tests/www/laravel:/usr/share/nginx/html/laravel
+      - ./tests/www/next:/usr/share/nginx/html/next
+
+  php-fpm:
+    volumes:
+      - ./tests/www/wordpress:/usr/share/nginx/html/wordpress
+      # - ./tests/www/laravel/${PHP_VERSION:-8.3}:/usr/share/nginx/html/laravel/${PHP_VERSION:-8.3}
+
+  mysql:
+    volumes:
+      - ./tests/config/databases/:/docker-entrypoint-initdb.d/

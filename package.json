@@ -1,0 +1,47 @@
+{
+  "name": "docker-web-server",
+  "private": true,
+  "description": "Simple docker web server for development",
+  "scripts": {
+    "tests": "./tests/tests.sh",
+    "tests:7.4": "./tests/tests.sh 7.4",
+    "tests:8.0": "./tests/tests.sh 8.0",
+    "tests:8.1": "./tests/tests.sh 8.1",
+    "tests:8.2": "./tests/tests.sh 8.2",
+    "tests:8.3": "./tests/tests.sh 8.3",
+    "tests:8.4": "./tests/tests.sh 8.4",
+    "tests:debug": "./tests/tests.sh --debug",
+    "tests:e2e": "npx playwright test --project=chromium",
+    "tests:e2e-ci": "npx playwright test --project=chromium --reporter=line --headed",
+    "tests:e2e-ui": "npx playwright test --headed"
+  },
+  "keywords": [
+    "docker",
+    "docker-compose",
+    "web-server",
+    "webserver",
+    "nginx-docker",
+    "php-fpm-docker",
+    "php74-docker",
+    "php83-docker",
+    "mysql-docker",
+    "mariadb-docker",
+    "postgres-docker",
+    "phpmyadmin-docker",
+    "pgadmin-docker",
+    "redis-docker",
+    "elasticsearch-docker",
+    "kibana-docker",
+    "rabbitmq-docker",
+    "development",
+    "environment",
+    "local",
+    "dev-env"
+  ],
+  "author": "Denis Lopatin <denis-lopatin@yandex.ru>",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^24.8.1"
+  }
+}

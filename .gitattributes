@@ -1,0 +1,10 @@
+/tests export-ignore
+.github export-ignore
+
+.gitignore export-ignore
+.gitattributes export-ignore
+CONTRIBUTING.md export-ignore
+package.json export-ignore
+package-lock.json export-ignore
+playwright.config.ts export-ignore
+docker-compose-dev.yml export-ignore

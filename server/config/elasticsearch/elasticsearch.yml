@@ -1,0 +1,25 @@
+# ========================
+# Cluster and node names
+# ========================
+cluster.name: "denislopatin-docker-cluster"
+node.name: es01
+
+# ========================
+# Network settings
+# ========================
+network.host: 0.0.0.0
+
+# ========================
+# Node discovery
+# ========================
+discovery.type: single-node
+
+# ========================
+# Security (X-Pack)
+# ========================
+xpack.security.enabled: false
+xpack.security.enrollment.enabled: false
+xpack.security.http.ssl:
+  enabled: false
+xpack.security.transport.ssl:
+  enabled: false

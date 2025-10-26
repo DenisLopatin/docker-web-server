@@ -1,0 +1,311 @@
+services:
+  phpmyadmin-mysql:
+    image: phpmyadmin:latest
+    container_name: mysql-adminer
+    networks:
+      - database
+    restart: always
+    ports:
+      - "3000:80"
+    environment:
+      PMA_ARBITRARY: 1
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    profiles:
+      - mysql-adminer
+      - full
+
+  phpmyadmin-mariadb:
+    image: phpmyadmin:latest
+    container_name: mariadb-adminer
+    networks:
+      - database
+    restart: always
+    ports:
+      - "4000:80"
+    environment:
+      PMA_ARBITRARY: 1
+      PMA_HOST: mariadb
+      PMA_PORT: 3306
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    profiles:
+      - mariadb-adminer
+      - full
+
+  pgadmin4:
+    image: elestio/pgadmin:latest
+    container_name: postgresql-adminer
+    networks:
+      - database
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: root@example.com
+      PGADMIN_DEFAULT_PASSWORD: root
+      PGADMIN_LISTEN_PORT: 8080
+    ports:
+      - "5000:8080"
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-O", "-", "http://localhost:8080/misc/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    profiles:
+      - postgresql-adminer
+      - full
+
+  mysql:
+    image: mysql:latest
+    container_name: mysql
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./server/config/mysql/my.cnf:/etc/my.cnf
+      - ./server/config/mysql/databases/:/docker-entrypoint-initdb.d/
+      - mysql_data:/var/lib/mysql
+    networks:
+      - database
+    restart: always
+    environment:
+      - MYSQL_ALLOW_EMPTY_PASSWORD=true
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+
+  mariadb:
+    image: mariadb:latest
+    container_name: mariadb
+    ports:
+      - "33060:3306"
+    volumes:
+      - ./server/config/mariadb/mariadb.cnf:/etc/mysql/mariadb.cnf
+      - ./server/config/mariadb/databases/:/docker-entrypoint-initdb.d/
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - database
+    restart: always
+    environment:
+      - MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=true
+    healthcheck:
+      test: ["CMD", "mariadb", "-u", "root", "-e", "SELECT 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+    profiles:
+      - mariadb
+      - full
+
+  postgresql:
+    image: postgres:latest
+    container_name: postgres
+    ports:
+      - "5432:5432"
+    command: -c config_file=/etc/postgresql.conf
+    volumes:
+      - ./server/config/postgresql/postgresql.conf:/etc/postgresql.conf
+      - ./server/config/postgresql/databases/:/docker-entrypoint-initdb.d/
+      - postgresql_data:/var/lib/postgresql
+    networks:
+      - database
+    restart: always
+    environment:
+      - POSTGRES_PASSWORD=root
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+    profiles:
+      - postgresql
+      - full
+
+  redis:
+    image: redis:latest
+    container_name: redis
+    environment:
+      - ALLOW_EMPTY_PASSWORD=yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./server/config/redis/data:/data
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - database
+    restart: always
+    profiles:
+      - redis
+      - full
+
+  elasticsearch:
+    image: elasticsearch:9.1.5
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+    ports:
+      - "9200:9200"
+    volumes:
+      - ./server/config/elasticsearch/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - app
+      - database
+    restart: always
+    depends_on:
+      php-fpm:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9200/" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    profiles:
+      - elasticsearch
+      - full
+
+  kibana:
+    image: kibana:9.1.5
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    networks:
+      - app
+      - database
+    restart: always
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:5601/api/status" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    profiles:
+      - elasticsearch
+      - full
+
+  rabbitmq:
+    image: rabbitmq:management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: root
+      RABBITMQ_DEFAULT_PASS: root
+    volumes:
+      - ./server/config/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
+      - ./server/config/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - app
+      - database
+    restart: always
+    depends_on:
+      php-fpm:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "check_running", "-q" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    profiles:
+      - rabbitmq
+      - full
+
+  nginx:
+    build:
+      context: server/config/nginx
+      dockerfile: Dockerfile
+    container_name: app
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./server/www:/usr/share/nginx/html
+      - ./server/config/nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./server/config/nginx/conf.d/:/etc/nginx/conf.d/
+      - ./server/config/nginx/certs/:/etc/nginx/certs/
+      - ./server/config/nginx/permissions.sh:/docker-entrypoint.d/10-permissions.sh
+    networks:
+      - app
+    restart: always
+    depends_on:
+      php-fpm:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+  php-fpm:
+    image: local/php-fpm:${PHP_VERSION:-8.3}
+    build:
+      context: server/config/php-fpm/${PHP_VERSION:-8.3}
+      dockerfile: Dockerfile
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.3}
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    container_name: fpm
+    volumes:
+      - ./server/www:/usr/share/nginx/html
+      - ./server/config/php-fpm/${PHP_VERSION:-8.3}/php.ini:/usr/local/etc/php/php.ini
+      - ./server/config/php-fpm/conf/www.conf:/usr/local/etc/php-fpm.d/www.conf
+      - ./server/config/php-fpm/xdebug/xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
+    networks:
+      - app
+      - database
+    restart: always
+    healthcheck:
+      test: ["CMD", "cgi-fcgi", "-bind", "-connect", "127.0.0.1:9000"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+
+networks:
+  app:
+    driver: bridge
+  database:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  mariadb_data:
+  postgresql_data:
+  elasticsearch_data:
+  rabbitmq_data:
